@@ -1,0 +1,49 @@
+name: p3-node-react
+
+services:
+  db:
+    image: mongo:5
+    container_name: p3-mongo
+    volumes:
+      - p3_mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - p3-net
+    restart: always
+
+  backend:
+    build: .
+    container_name: p3-backend
+    ports:
+      - "8083:4000"
+    environment:
+      PORT: 4000
+      DB_URL: mongodb://db:27017/crud-mean
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - p3-net
+    restart: always
+
+  frontend:
+    build: ./front/react-jwt-auth
+    container_name: p3-frontend
+    ports:
+      - "3003:80"
+    depends_on:
+      - backend
+    networks:
+      - p3-net
+    restart: always
+
+volumes:
+  p3_mongodata:
+
+networks:
+  p3-net:
+    driver: bridge
